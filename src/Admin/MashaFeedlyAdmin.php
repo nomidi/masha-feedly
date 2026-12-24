@@ -451,7 +451,7 @@ class MashaFeedlyAdmin extends ModelAdmin
             MashaFeedlyConfigExtension::emailFooter()
         )->setRows(4)->setDescription(self::translate(
             'CONFIG_EMAIL_FOOTER_DESCRIPTION',
-            'Dieser Text erscheint am Ende aller Masha:Feedly-E-Mails. Ein leeres Feld verwendet die gemeinsame Anbietervorlage; eine ausdrückliche lokale Servervorgabe hat Vorrang. Eigene gespeicherte Texte bleiben erhalten.'
+            'Dieser Text erscheint am Ende aller Masha:Feedly-E-Mails. „Texte aus Masha:Suite Admin übernehmen“ ersetzt auch den gespeicherten Footer. Bei leerem Feld gilt die lokale Servervorgabe, falls vorhanden, sonst die zentrale Vorlage.'
         )));
         $importAction = FormAction::create(
             'importEffectNotificationTexts',
@@ -1530,7 +1530,7 @@ class MashaFeedlyAdmin extends ModelAdmin
         ]);
     }
 
-    /** Überschreibt Benachrichtigungstexte nur nach ausdrücklichem Klick und nur durch das Betreiberkonto. */
+    /** Übernimmt E-Mail-Texte und Footer nur auf ausdrückliche Aktion des Betreiberkontos. */
     public function importEffectNotificationTexts(array $data, Form $form): HTTPResponse
     {
         $request = $this->getRequest();
@@ -1553,10 +1553,11 @@ class MashaFeedlyAdmin extends ModelAdmin
                     $field->saveInto($siteConfig);
                 }
             }
+            $siteConfig->MashaFeedlyEmailFooter = mb_substr(trim($providerTexts['footer']), 0, 10000);
             $siteConfig->write();
             $form->sessionMessage(self::translate(
                 'CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_DONE',
-                'Die Benachrichtigungstexte aus Masha:Suite Admin wurden übernommen.'
+                'Die E-Mail-Texte und der Footer aus Masha:Suite Admin wurden übernommen.'
             ), 'good');
         } catch (\Throwable $exception) {
             error_log('[Masha:Feedly] Texte aus Masha:Suite Admin konnten nicht übernommen werden (' . get_class($exception) . '): ' . $exception->getMessage());

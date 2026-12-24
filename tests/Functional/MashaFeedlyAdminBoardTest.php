@@ -18,6 +18,7 @@ use SilverStripe\Core\Config\Config;
 use SilverStripe\i18n\i18n;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\SecurityToken;
+use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\Core\Injector\Injector;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
@@ -734,13 +735,16 @@ class MashaFeedlyAdminBoardTest extends FunctionalTest
         $this->assertSame($otherMemberInitialColor, (string)$automaticallyColoredMember->MashaFeedlyColor);
     }
 
-    /** Nur das konfigurierte Betreiberkonto kann Anbietertexte ausdrücklich in die SiteConfig übernehmen. */
-    public function testReporterManagerCanReplaceNotificationTextsFromEffects(): void
+    /** Das Betreiberkonto kann Anbietertexte einschließlich des Footers für das Projekt übernehmen. */
+    public function testReporterManagerCanReplaceEmailTextsAndFooterFromEffects(): void
     {
         $this->logInAsAllowedAdmin();
         $manager = Security::getCurrentUser();
         $this->assertInstanceOf(Member::class, $manager);
         Config::modify()->set(MashaFeedlyEntry::class, 'reporter_manager_emails', [(string)$manager->Email]);
+        $config = MashaFeedlyConfigExtension::currentSiteConfig();
+        $config->MashaFeedlyEmailFooter = 'Bisheriger Projekt-Footer';
+        $config->write();
         $formResponse = $this->get('/admin/masha-feedly/email-texts');
         $this->assertSame(200, $formResponse->getStatusCode());
         $this->assertSame(1, preg_match('/<form[^>]+action="([^"]+)"/', $formResponse->getBody(), $matches));
@@ -761,16 +765,27 @@ class MashaFeedlyAdminBoardTest extends FunctionalTest
         $originalClient = $injector->get(MashaFeedlyEffectClient::class);
         $client = new class($providerTexts) extends MashaFeedlyEffectClient {
             public function __construct(private array $texts) {}
-            public function emailDefaults(bool $refresh = false): array { return ['version' => 1, 'footer' => '', 'welcome' => $this->texts['welcome'], 'notifications' => $this->texts]; }
+            public function emailDefaults(bool $refresh = false): array
+            {
+                return [
+                    'version' => 1,
+                    'footer' => "  Zentraler Footer\nKontakt: team@example.test  ",
+                    'welcome' => $this->texts['welcome'],
+                    'notifications' => $this->texts,
+                ];
+            }
         };
         $injector->registerService($client, MashaFeedlyEffectClient::class);
         try {
             $response = $this->post(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), [
                 'SecurityID' => SecurityToken::getSecurityID(),
+                'MashaFeedlyEmailFooter' => 'Ungespeicherter Footer aus dem Formular',
                 'action_importEffectNotificationTexts' => 'Texte aus Masha:Suite Admin übernehmen',
             ]);
             $this->assertSame(200, $response->getStatusCode());
-            $config = MashaFeedlyConfigExtension::currentSiteConfig();
+            $config = SiteConfig::get()->byID($config->ID);
+            $this->assertInstanceOf(SiteConfig::class, $config);
+            $this->assertSame("Zentraler Footer\nKontakt: team@example.test", (string)$config->MashaFeedlyEmailFooter);
             foreach (MashaFeedlyConfigExtension::notificationFieldMap() as $type => $addresses) {
                 foreach ($addresses as $address => $field) {
                     $this->assertSame('<p>' . $type . ' ' . $address . '</p>', (string)$config->$field);

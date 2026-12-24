@@ -646,10 +646,10 @@ en:
     CONFIG_NOTIFICATION_DUEDATE: 'Due today'
     CONFIG_NOTIFICATION_COSTESTIMATE: 'Cost estimate requested'
     CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS: 'Replace with Masha:Suite Admin texts'
-    CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_DONE: 'Notification texts were copied from Masha:Suite Admin.'
+    CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_DONE: 'The email texts and footer were copied from Masha:Suite Admin.'
     CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_FAILED: 'The texts could not be loaded. Check the connection to Masha:Suite Admin and try again.'
     CONFIG_EMAIL_FOOTER: 'Footer in all Masha:Feedly emails'
-    CONFIG_EMAIL_FOOTER_DESCRIPTION: "This text appears at the bottom of every Masha:Feedly email. An empty field uses the shared provider default; an explicit local server setting takes priority. Your saved custom text is preserved."
+    CONFIG_EMAIL_FOOTER_DESCRIPTION: 'This text appears at the bottom of every Masha:Feedly email. “Replace with Masha:Suite Admin texts” also replaces the saved footer. An empty field uses the local server setting if available, or the shared template otherwise.'
     HISTORY_EYEBROW: 'CHANGES'
     HISTORY_TITLE: 'History'
     HISTORY_LOADING: 'Loading history …'

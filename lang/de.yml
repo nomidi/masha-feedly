@@ -646,10 +646,10 @@ de:
     CONFIG_NOTIFICATION_DUEDATE: 'Heute fällig'
     CONFIG_NOTIFICATION_COSTESTIMATE: 'Kostenschätzung angefragt'
     CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS: 'Texte aus Masha:Suite Admin übernehmen'
-    CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_DONE: 'Die Benachrichtigungstexte aus Masha:Suite Admin wurden übernommen.'
+    CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_DONE: 'Die E-Mail-Texte und der Footer aus Masha:Suite Admin wurden übernommen.'
     CONFIG_IMPORT_EFFECTS_NOTIFICATION_TEXTS_FAILED: 'Die Texte konnten nicht geladen werden. Prüfe die Verbindung zu Masha:Suite Admin und versuche es erneut.'
     CONFIG_EMAIL_FOOTER: 'Footer in allen Masha:Feedly-E-Mails'
-    CONFIG_EMAIL_FOOTER_DESCRIPTION: "Dieser Text erscheint am Ende aller Masha:Feedly-E-Mails. Ein leeres Feld verwendet die gemeinsame Anbietervorlage; eine ausdrückliche lokale Servervorgabe hat Vorrang. Eigene gespeicherte Texte bleiben erhalten."
+    CONFIG_EMAIL_FOOTER_DESCRIPTION: 'Dieser Text erscheint am Ende aller Masha:Feedly-E-Mails. „Texte aus Masha:Suite Admin übernehmen“ ersetzt auch den gespeicherten Footer. Bei leerem Feld gilt die lokale Servervorgabe, falls vorhanden, sonst die zentrale Vorlage.'
     HISTORY_EYEBROW: 'ÄNDERUNGEN'
     HISTORY_TITLE: 'Verlauf'
     HISTORY_LOADING: 'Verlauf wird geladen …'
