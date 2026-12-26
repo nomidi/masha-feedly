@@ -69,10 +69,10 @@ class MashaFeedlyEntryHistory extends DataObject
         }
     }
 
-    /** Formatiert den Verlauf einheitlich für die Widget-Antworten. */
-    public static function dataForEntry(MashaFeedlyEntry $entry): array
+    /** Liefert den Widget-Verlauf mit den für das anfragende Mitglied sichtbaren Änderungen. */
+    public static function dataForEntry(MashaFeedlyEntry $entry, Member $member): array
     {
-        return array_map(static fn(self $item): array => [
+        $history = array_map(static fn(self $item): array => [
             'type' => (string)$item->ChangeType,
             'oldValue' => (string)$item->OldValue,
             'newValue' => (string)$item->NewValue,
@@ -80,6 +80,23 @@ class MashaFeedlyEntryHistory extends DataObject
             'created' => (new \DateTimeImmutable((string)$item->Created, new \DateTimeZone('UTC')))
                 ->format('Y-m-d\\TH:i:s\\Z'),
         ], $entry->History()->sort('Created DESC, ID DESC')->toArray());
+        if (MashaFeedlyEntry::canManageEstimate($member)) {
+            return $history;
+        }
+        $estimateCategoryTitles = array_fill_keys(
+            MashaFeedlyCategory::get()->filter('SystemKey', ['estimate_pending', 'estimate_approved'])->column('Title'),
+            true
+        );
+        return array_values(array_filter($history, static function (array $item) use ($estimateCategoryTitles): bool {
+            if ($item['type'] === 'estimate') {
+                return false;
+            }
+            if ($item['type'] === 'category'
+                && (isset($estimateCategoryTitles[$item['oldValue']]) || isset($estimateCategoryTitles[$item['newValue']]))) {
+                return false;
+            }
+            return true;
+        }));
     }
 
     /** Ergänzt beim Datenbankaufbau Verlaufspunkte für bereits vorhandene Einträge und Kommentare. */

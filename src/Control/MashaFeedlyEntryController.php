@@ -710,7 +710,7 @@ class MashaFeedlyEntryController extends Controller
                     'url' => $file && $file->exists() ? (string)$file->getURL() : '',
                 ];
             }, $entry->Attachments()->toArray()),
-            'history' => $this->historyForMember($entry, $member),
+            'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member),
             'relations' => $this->relationsData($entry),
         ]);
     }
@@ -813,7 +813,7 @@ class MashaFeedlyEntryController extends Controller
 
         return $this->respond([
             'success' => true,
-            'history' => $this->historyForMember($entry, $member),
+            'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member),
         ])->addHeader('Cache-Control', 'private, no-store');
     }
 
@@ -1246,7 +1246,7 @@ class MashaFeedlyEntryController extends Controller
                     'url' => $file && $file->exists() ? (string)$file->getURL() : '',
                 ];
             }, $attachments),
-            'history' => $this->historyForMember($entry, $member),
+            'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member),
         ]);
     }
 
@@ -1364,29 +1364,6 @@ class MashaFeedlyEntryController extends Controller
                 'systemKey' => (string)$priority->SystemKey,
             ];
         }
-    }
-
-    /** Blendet Änderungsdetails aus dem Verlauf für nicht berechtigte Personen aus. */
-    private function historyForMember(MashaFeedlyEntry $entry, Member $member): array
-    {
-        $history = MashaFeedlyEntryHistory::dataForEntry($entry);
-        if (MashaFeedlyEntry::canManageEstimate($member)) {
-            return $history;
-        }
-        $estimateCategoryTitles = array_fill_keys(
-            MashaFeedlyCategory::get()->filter('SystemKey', ['estimate_pending', 'estimate_approved'])->column('Title'),
-            true
-        );
-        return array_values(array_filter($history, static function (array $item) use ($estimateCategoryTitles): bool {
-            if ($item['type'] === 'estimate') {
-                return false;
-            }
-            if ($item['type'] === 'category'
-                && (isset($estimateCategoryTitles[$item['oldValue']]) || isset($estimateCategoryTitles[$item['newValue']]))) {
-                return false;
-            }
-            return true;
-        }));
     }
 
     /** Vereinheitlicht Seitenadressen; ausschließlich der explizite Entwurfsstand bleibt erhalten. */

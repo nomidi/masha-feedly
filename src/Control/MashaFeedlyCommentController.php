@@ -41,7 +41,7 @@ class MashaFeedlyCommentController extends Controller
         }
         $action = strtolower(trim((string)$request->postVar('CommentAction')));
         if (in_array($action, ['edit', 'delete'], true)) {
-            return $this->manageComment($request, $member, $action);
+            return $this->manageComment($request, $entry, $member, $action);
         }
         if ($action === 'react') {
             return $this->toggleReaction($request, $entry, $member);
@@ -66,7 +66,7 @@ class MashaFeedlyCommentController extends Controller
         return $this->respond([
             'success' => true,
             'comment' => $this->commentPayload($comment, $member),
-            'history' => MashaFeedlyEntryHistory::dataForEntry($entry),
+            'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member),
         ]);
     }
 
@@ -116,14 +116,14 @@ class MashaFeedlyCommentController extends Controller
             'success' => true,
             'commentID' => (int)$comment->ID,
             'reactions' => MashaFeedlyCommentReaction::summaryForComment($comment, $member),
-            'history' => MashaFeedlyEntryHistory::dataForEntry($entry),
+            'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member),
         ]);
     }
 
-    private function manageComment(HTTPRequest $request, Member $member, string $action): HTTPResponse
+    private function manageComment(HTTPRequest $request, MashaFeedlyEntry $entry, Member $member, string $action): HTTPResponse
     {
-        $comment = MashaFeedlyComment::get()->byID((int)$request->postVar('CommentID'));
-        if (!$comment || !$comment->Entry()->canView($member)) {
+        $comment = $entry->Comments()->byID((int)$request->postVar('CommentID'));
+        if (!$comment || !$entry->canView($member)) {
             return $this->respond(['success' => false, 'message' => $this->translate('COMMENT_NOT_FOUND', 'Der Kommentar wurde nicht gefunden.')], 404);
         }
         $isAdmin = Permission::checkMember($member, 'ADMIN');
@@ -132,11 +132,8 @@ class MashaFeedlyCommentController extends Controller
         }
         if ($action === 'delete') {
             $commentID = (int)$comment->ID;
-            $entry = MashaFeedlyEntry::visibleTo()->byID((int)$comment->EntryID);
-            if ($entry) {
-                MashaFeedlyEntryHistory::record($entry, 'comment_deleted', (string)$comment->CommentText, '', $member, $commentID);
-                MashaFeedlyEntryRead::markAsSeen($entry, $member);
-            }
+            MashaFeedlyEntryHistory::record($entry, 'comment_deleted', (string)$comment->CommentText, '', $member, $commentID);
+            MashaFeedlyEntryRead::markAsSeen($entry, $member);
             foreach ($comment->Reactions() as $reaction) {
                 $reaction->delete();
             }
@@ -144,7 +141,7 @@ class MashaFeedlyCommentController extends Controller
             return $this->respond([
                 'success' => true,
                 'commentID' => $commentID,
-                'history' => $entry ? MashaFeedlyEntryHistory::dataForEntry($entry) : [],
+                'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member),
             ]);
         }
         $text = trim((string)$request->postVar('CommentText'));
@@ -155,12 +152,9 @@ class MashaFeedlyCommentController extends Controller
         $comment->CommentText = $text;
         $comment->WasEdited = true;
         $comment->write();
-        $entry = MashaFeedlyEntry::visibleTo()->byID((int)$comment->EntryID);
-        if ($entry) {
-            MashaFeedlyEntryHistory::record($entry, 'comment_edited', $oldText, $text, $member, (int)$comment->ID);
-            MashaFeedlyEntryRead::markAsSeen($entry, $member);
-        }
-        return $this->respond(['success' => true, 'comment' => $this->commentPayload($comment, $member), 'history' => $entry ? MashaFeedlyEntryHistory::dataForEntry($entry) : []]);
+        MashaFeedlyEntryHistory::record($entry, 'comment_edited', $oldText, $text, $member, (int)$comment->ID);
+        MashaFeedlyEntryRead::markAsSeen($entry, $member);
+        return $this->respond(['success' => true, 'comment' => $this->commentPayload($comment, $member), 'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member)]);
     }
 
     /** Bereitet Kommentar und Profilbild für die sichere Widget-Ausgabe vor. */

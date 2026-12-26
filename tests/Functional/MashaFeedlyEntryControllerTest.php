@@ -767,6 +767,69 @@ class MashaFeedlyEntryControllerTest extends FunctionalTest
         $this->assertSame($payload, $listed['content']);
     }
 
+    /** Alle Kommentarantworten verwenden dieselbe Schätzfreigabe wie der reguläre Eintragsverlauf. */
+    public function testCommentActionsRespectEstimateHistoryPermission(): void
+    {
+        $member = $this->objFromFixture(Member::class, 'allowed');
+        $this->logInWithPermission('ADMIN');
+        $manager = Security::getCurrentUser();
+        $this->allowMember($member, $manager);
+        Config::modify()->set(MashaFeedlyEntry::class, 'reporter_manager_emails', [$manager->Email]);
+        $entry = $this->objFromFixture(MashaFeedlyEntry::class, 'visibleEntry');
+        MashaFeedlyCategory::ensureDefaultCategories();
+        $pending = MashaFeedlyCategory::get()->filter('SystemKey', 'estimate_pending')->first();
+        MashaFeedlyEntryHistory::record($entry, 'estimate', '', '2 Stunden · 240 EUR · Testnotiz', $member);
+        MashaFeedlyEntryHistory::record($entry, 'category', 'Teststatus', (string)$pending->Title, $member);
+
+        foreach ([$member, $manager] as $viewer) {
+            $this->logInAs($viewer);
+            $canManage = $viewer === $manager;
+            $commentID = 0;
+            $actions = [
+                'comment' => ['CommentText' => 'Kommentar'],
+                'comment_reaction' => ['CommentAction' => 'react', 'ReactionEmoji' => MashaFeedlyCommentReaction::supportedEmojis()[0]],
+                'comment_edited' => ['CommentAction' => 'edit', 'CommentText' => 'Aktualisierter Kommentar'],
+                'comment_deleted' => ['CommentAction' => 'delete'],
+            ];
+            foreach ($actions as $event => $fields) {
+                $response = $this->post('/__masha-feedly-comment', $fields + [
+                    'SecurityID' => SecurityToken::getSecurityID(), 'EntryID' => $entry->ID, 'CommentID' => $commentID,
+                ]);
+                $this->assertSame(200, $response->getStatusCode(), $event);
+                $data = json_decode($response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+                if ($event === 'comment') {
+                    $commentID = (int)$data['comment']['id'];
+                }
+                $this->assertContains($event, array_column($data['history'], 'type'));
+                $this->assertSame($canManage, in_array('estimate', array_column($data['history'], 'type'), true));
+                $this->assertSame($canManage, in_array('2 Stunden · 240 EUR · Testnotiz', array_column($data['history'], 'newValue'), true));
+                $this->assertSame($canManage, in_array('Teststatus', array_column($data['history'], 'oldValue'), true));
+            }
+        }
+    }
+
+    /** Auch eigene Kommentare lassen sich nur innerhalb der zugehörigen Meldung ändern. */
+    public function testCommentManagementRequiresMatchingEntry(): void
+    {
+        $member = $this->objFromFixture(Member::class, 'allowed');
+        $this->allowMember($member);
+        $this->logInAs($member);
+        $entry = $this->objFromFixture(MashaFeedlyEntry::class, 'visibleEntry');
+        $other = MashaFeedlyEntry::create(['Content' => 'Andere Meldung']);
+        $other->write();
+        $comment = MashaFeedlyComment::create(['EntryID' => $entry->ID, 'AuthorMemberID' => $member->ID,
+            'CommentText' => 'Ursprünglicher Kommentar', 'IsApproved' => true]);
+        $comment->write();
+        foreach (['edit', 'delete'] as $action) {
+            $response = $this->post('/__masha-feedly-comment', [
+                'SecurityID' => SecurityToken::getSecurityID(), 'EntryID' => $other->ID,
+                'CommentID' => $comment->ID, 'CommentAction' => $action, 'CommentText' => 'Änderung',
+            ]);
+            $this->assertSame(404, $response->getStatusCode());
+            $this->assertSame('Ursprünglicher Kommentar', MashaFeedlyComment::get()->byID($comment->ID)->CommentText);
+        }
+    }
+
     /** Speichert Kommentar-Payloads als Text in JSON und nicht als HTML-Antwort. */
     public function testMaliciousMarkupInCommentIsReturnedAsPlainTextJSON(): void
     {
