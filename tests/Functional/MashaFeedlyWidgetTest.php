@@ -45,17 +45,21 @@ class MashaFeedlyWidgetTest extends FunctionalTest
     /** Alle Schließen-Aktionen bleiben beschriftet und verwenden ein dekoratives SVG statt eines Schriftzeichens. */
     public function testWidgetCloseButtonsUseDecorativeSvg(): void
     {
-        $member = $this->objFromFixture(Member::class, 'allowed');
+        $this->objFromFixture(\Page::class, 'frontendTestPage')->publishRecursive();
+        // Der siebte Schließen-Button gehört zum optionalen Mite-Dialog der Meldepersonenverwaltung.
+        $this->logInWithPermission('ADMIN');
+        $member = Security::getCurrentUser();
+        Config::modify()->set(MashaFeedlyEntry::class, 'reporter_manager_emails', [$member->Email]);
         $config = MashaFeedlyConfigExtension::currentSiteConfig();
         $config->MashaFeedlyAllowedMemberIDs = json_encode([(int)$member->ID]);
+        $config->MashaFeedlyMiteEnabled = true;
         $config->write();
-        $this->logInAs($member);
 
         $response = $this->get('/masha-feedly-widget-test');
         $this->assertSame(200, $response->getStatusCode());
         $document = new \DOMDocument();
         $document->loadHTML(
-            '<!DOCTYPE html><html><body>' . $this->widgetMarkup($response->getBody()) . '</body></html>',
+            '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' . $this->widgetMarkup($response->getBody()) . '</body></html>',
             LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
         );
         $xpath = new \DOMXPath($document);

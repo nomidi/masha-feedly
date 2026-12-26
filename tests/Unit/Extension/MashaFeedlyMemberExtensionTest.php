@@ -415,7 +415,7 @@ class MashaFeedlyMemberExtensionTest extends SapphireTest
         $html = $extension::renderPickerForTest('', $client);
         // Der PHP-gerenderte Schließen-Button muss auch ohne alte Framework-Klassenaliase ein SVG enthalten.
         $document = new \DOMDocument();
-        $document->loadHTML('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $document->loadHTML('<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' . $html . '</body></html>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
         $closeButtons = $xpath->query('//button[@data-masha-feedly-avatar-icon-close]');
         $this->assertCount(1, $closeButtons);
