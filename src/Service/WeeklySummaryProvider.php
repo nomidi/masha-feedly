@@ -11,7 +11,7 @@ use KW\MashaFeedly\Model\MashaFeedlyEntry;
 use KW\MashaFeedly\Model\MashaFeedlyEntryHistory;
 use SilverStripe\Security\Member;
 
-/** Optionaler, ausschließlich lesender Feedly-Beitrag zum persönlichen masha.tools-Wochenrückblick. */
+/** Optionaler, ausschließlich lesender Feedly-Beitrag zum persönlichen masha.tools-Monatsbericht. */
 class WeeklySummaryProvider
 {
     public function sections(Member $member, array $period): array
@@ -53,10 +53,10 @@ class WeeklySummaryProvider
                 'intro' => self::text('TaskIntro', 'Hier siehst du neue Aufgaben und Fortschritte aus deinem persönlichen Meldungsbereich.'),
                 'period' => $period['start'] . ' – ' . $period['end'],
                 'metrics' => [
-                    ['label' => self::text('Done', 'In der Woche abgeschlossen'), 'value' => count($completed), 'achievement' => true],
-                    ['label' => self::text('New', 'Neu in der Woche'), 'value' => $counts['new']],
+                    ['label' => self::text('Done', 'Im Berichtszeitraum abgeschlossen'), 'value' => count($completed), 'achievement' => true],
+                    ['label' => self::text('New', 'Neu im Berichtszeitraum'), 'value' => $counts['new']],
                     ['label' => self::text('Open', 'Aktuell offen'), 'value' => $counts['open']],
-                    ['label' => self::text('Due', 'Termin bis zum Wochenende'), 'value' => $counts['overdue']],
+                    ['label' => self::text('Due', 'Termin bis zum Monatsende'), 'value' => $counts['overdue']],
                 ], 'items' => $items, 'url' => MashaFeedlyAdmin::singleton()->getLinkForModelTab(MashaFeedlyEntry::class),
                 'action' => self::text('OpenTasks', 'Aufgaben und Meldungen ansehen'),
                 'nextStep' => $counts['overdue'] ? self::text('DueStep', 'Ein guter Anfang: Schau dir eine Aufgabe mit vergangenem Termin an und lege fest, wie es damit weitergeht.')
@@ -64,7 +64,7 @@ class WeeklySummaryProvider
         }
         if ($errors) {
             $sections[] = ['source' => 'Feedly', 'title' => self::text('Errors', 'Technik, die gut begleitet bleibt.'), 'color' => 'yellow',
-                'intro' => self::text('ErrorIntro', 'Diese technischen Hinweise wurden in der Woche neu erfasst. Die Anzahl bezeichnet Fehlergruppen, keine einzelnen Aufrufe.'),
+                'intro' => self::text('ErrorIntro', 'Diese technischen Hinweise wurden im Berichtszeitraum neu erfasst. Die Anzahl bezeichnet Fehlergruppen, keine einzelnen Aufrufe.'),
                 'metrics' => [['label' => self::text('ErrorGroups', 'Neue Fehlergruppen'), 'value' => count($errors)]],
                 'items' => array_map(static fn ($entry): array => ['label' => $entry->getTitle(), 'value' => ''], array_slice($errors, 0, 3)),
                 'nextStep' => self::text('ErrorStep', 'Öffne einen Hinweis und schau, ob er wiederkehrt. Wenn du Unterstützung möchtest, können wir die Ursache gemeinsam eingrenzen.'),
