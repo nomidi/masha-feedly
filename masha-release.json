@@ -2,8 +2,29 @@
   "schema": 1,
   "module": "feedly",
   "package": "kooperativeweb/masha-feedly",
-  "version": "1.0.0-dev.9",
+  "version": "1.0.0-dev.12",
   "changes": [
+    {
+      "version": "1.0.0-dev.12",
+      "date": "2026-11-03",
+      "kind": "improved",
+      "de": "Auch in der Entwurfsvorschau kannst du den Bereich markieren, auf den sich deine Rückmeldung bezieht.",
+      "en": "You can now highlight the area your feedback refers to in draft previews too."
+    },
+    {
+      "version": "1.0.0-dev.11",
+      "date": "2026-10-29",
+      "kind": "new",
+      "de": "Du kannst die E-Mail zum Abschluss einer Aufgabe gestalten und mit Beispieldaten als Testmail versenden.",
+      "en": "Customise task completion emails and send a test using sample data."
+    },
+    {
+      "version": "1.0.0-dev.10",
+      "date": "2026-10-24",
+      "kind": "new",
+      "de": "Im Wochenbericht siehst du, welche Aufgaben abgeschlossen wurden.",
+      "en": "The weekly report shows which tasks were completed."
+    },
     {
       "version": "1.0.0-dev.7",
       "date": "2026-10-21",
