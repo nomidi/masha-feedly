@@ -1968,8 +1968,12 @@ class MashaFeedlyEntryControllerTest extends FunctionalTest
         $this->assertTrue(json_decode($edited->getBody(), true)['comment']['edited']);
         $this->assertTrue((bool)MashaFeedlyComment::get()->byID((int)$comment->ID)->WasEdited);
         $editedHistory = MashaFeedlyEntryHistory::get()->filter(['EntryID' => (int)$entry->ID, 'ChangeType' => 'comment_edited'])->first();
-        $this->assertSame("Bitte den Abstand prüfen 😅. Siehe https://example.test/doku\nDanke! 👍", (string)$editedHistory->OldValue);
-        $this->assertSame('Aktualisierter Kommentar', (string)$editedHistory->NewValue);
+        $this->assertSame('', (string)$editedHistory->OldValue);
+        $this->assertSame('', (string)$editedHistory->NewValue);
+        $this->assertSame('Erika Muster', (string)$editedHistory->ActorName);
+        // Altbestand früherer Versionen: Der Text darf weder ausgeliefert werden noch die Löschung überstehen.
+        $editedHistory->OldValue = 'Vertraulicher Altbestand';
+        $editedHistory->write();
         $legacyComment = MashaFeedlyComment::get()->byID((int)$comment->ID);
         $legacyComment->WasEdited = false;
         $legacyComment->Created = date('Y-m-d H:i:s', time() - 120);
@@ -1978,6 +1982,8 @@ class MashaFeedlyEntryControllerTest extends FunctionalTest
         $reloadedEntries = json_decode($this->getListWithDetails('/__masha-feedly/listEntries?mode=all')->getBody(), true)['entries'];
         $reloadedComment = $reloadedEntries[0]['comments'][0];
         $this->assertTrue($reloadedComment['edited']);
+        $this->assertStringNotContainsString('Vertraulicher Altbestand', json_encode($reloadedEntries, JSON_UNESCAPED_UNICODE));
+        $this->assertSame(1, MashaFeedlyEntryHistory::countStoredCommentTexts());
 
         $deleted = $this->post('/__masha-feedly-comment', [
             'SecurityID' => SecurityToken::getSecurityID(), 'EntryID' => (int)$entry->ID,
@@ -1986,7 +1992,9 @@ class MashaFeedlyEntryControllerTest extends FunctionalTest
         $this->assertSame(200, $deleted->getStatusCode());
         $this->assertNull(MashaFeedlyComment::get()->byID((int)$comment->ID));
         $deletedHistory = MashaFeedlyEntryHistory::get()->filter(['EntryID' => (int)$entry->ID, 'ChangeType' => 'comment_deleted'])->first();
-        $this->assertSame('Aktualisierter Kommentar', (string)$deletedHistory->OldValue);
+        $this->assertSame('', (string)$deletedHistory->OldValue);
+        $this->assertSame(0, MashaFeedlyEntryHistory::countStoredCommentTexts());
+        $this->assertStringNotContainsString('Aktualisierter Kommentar', $deleted->getBody());
     }
 
     /** Prüft Reaktionsauswahl, Umschalten, Berechtigungen und sichere Zuordnung zum Kommentar. */

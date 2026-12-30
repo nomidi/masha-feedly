@@ -60,7 +60,7 @@ class MashaFeedlyCommentController extends Controller
         ]);
         $comment->write();
         MashaFeedlyNotificationService::notifyNewComment($entry, $comment, $member);
-        MashaFeedlyEntryHistory::record($entry, 'comment', '', (string)$comment->CommentText, $member, (int)$comment->ID);
+        MashaFeedlyEntryHistory::record($entry, 'comment', '', '', $member, (int)$comment->ID);
         MashaFeedlyEntryRead::markAsSeen($entry, $member);
 
         return $this->respond([
@@ -132,7 +132,7 @@ class MashaFeedlyCommentController extends Controller
         }
         if ($action === 'delete') {
             $commentID = (int)$comment->ID;
-            MashaFeedlyEntryHistory::record($entry, 'comment_deleted', (string)$comment->CommentText, '', $member, $commentID);
+            MashaFeedlyEntryHistory::record($entry, 'comment_deleted', '', '', $member, $commentID);
             MashaFeedlyEntryRead::markAsSeen($entry, $member);
             foreach ($comment->Reactions() as $reaction) {
                 $reaction->delete();
@@ -148,11 +148,10 @@ class MashaFeedlyCommentController extends Controller
         if ($text === '' || mb_strlen($text) > 5000) {
             return $this->respond(['success' => false, 'message' => $this->translate('COMMENT_INVALID', 'Bitte gib einen Kommentar mit höchstens 5000 Zeichen ein.')], 400);
         }
-        $oldText = (string)$comment->CommentText;
         $comment->CommentText = $text;
         $comment->WasEdited = true;
         $comment->write();
-        MashaFeedlyEntryHistory::record($entry, 'comment_edited', $oldText, $text, $member, (int)$comment->ID);
+        MashaFeedlyEntryHistory::record($entry, 'comment_edited', '', '', $member, (int)$comment->ID);
         MashaFeedlyEntryRead::markAsSeen($entry, $member);
         return $this->respond(['success' => true, 'comment' => $this->commentPayload($comment, $member), 'history' => MashaFeedlyEntryHistory::dataForEntry($entry, $member)]);
     }

@@ -67,7 +67,7 @@ Under **Masha:Feedly → Configuration**, **Refresh activity automatically (poll
 
 Filter the list by category, priority, page, and assignee. Expand **Filters** to save a personal combination and select it again later. Open an entry to view its description, browser and page details, comments, attachments, history, and relationships. Status, priority, and assignee changes take effect when you select **Save changes**.
 
-History records status, priority, and assignment changes, comments, attachments, and relationships with the person and timestamp. When another person completes your entry, it can move to the required approval category so you can review and approve the result.
+History records status, priority, and assignment changes, comments, attachments, and relationships with the person and timestamp. For edited and deleted comments it keeps only the person and timestamp, not the text. The operator clears text stored by earlier versions with `vendor/bin/sake tasks:MashaFeedlyCommentHistoryCleanupTask --apply`; without `--apply` it only counts. When another person completes your entry, it can move to the required approval category so you can review and approve the result.
 
 The report list loads only the data needed for cards, filters, sorting, and page markers. Descriptions, comments, history, attachments, and relationships are fetched when you open a report. If loading fails, the list remains available; open the report again to retry.
 

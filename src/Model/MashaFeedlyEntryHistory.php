@@ -9,6 +9,9 @@ use SilverStripe\Security\Member;
 /** Unveränderlicher Verlaufseintrag für Status- und Zuständigkeitsänderungen. */
 class MashaFeedlyEntryHistory extends DataObject
 {
+    /** Kommentarereignisse halten Person und Zeitpunkt fest, aber niemals den Kommentartext. */
+    private const COMMENT_TYPES = ['comment', 'comment_edited', 'comment_deleted'];
+
     private static $table_name = 'MashaFeedlyEntryHistory';
 
     private static $db = [
@@ -34,6 +37,7 @@ class MashaFeedlyEntryHistory extends DataObject
         int $relatedID = 0
     ): void
     {
+        if (in_array($type, self::COMMENT_TYPES, true)) $oldValue = $newValue = '';
         $history = self::create([
             'EntryID' => (int)$entry->ID,
             'ChangeType' => $type,
@@ -69,13 +73,38 @@ class MashaFeedlyEntryHistory extends DataObject
         }
     }
 
+    /** Zählt Altbestände, in denen noch Kommentartexte stehen. */
+    public static function countStoredCommentTexts(): int
+    {
+        return self::get()->filter('ChangeType', self::COMMENT_TYPES)
+            ->where('("OldValue" <> \'\' OR "NewValue" <> \'\')')->count();
+    }
+
+    /** Leert gespeicherte Kommentartexte. @param int $commentID Einzelner Kommentar oder 0 für alle. @return void */
+    public static function clearCommentTexts(int $commentID = 0): void
+    {
+        $connection = DB::get_conn();
+        $table = $connection->escapeIdentifier(DataObject::getSchema()->tableName(self::class));
+        $marks = implode(', ', array_fill(0, count(self::COMMENT_TYPES), '?'));
+        DB::prepared_query(
+            "UPDATE {$table} SET \"OldValue\" = '', \"NewValue\" = '' WHERE \"ChangeType\" IN ({$marks})"
+                . ($commentID > 0 ? ' AND "RelatedID" = ?' : ''),
+            $commentID > 0 ? [...self::COMMENT_TYPES, $commentID] : self::COMMENT_TYPES
+        );
+    }
+
     /** Liefert den Widget-Verlauf mit den für das anfragende Mitglied sichtbaren Änderungen. */
     public static function dataForEntry(MashaFeedlyEntry $entry, Member $member): array
     {
+        // Auch noch nicht bereinigte Alttexte verlassen den Server nicht. Nur ein bestehender, freigegebener Kommentar liefert seinen Text.
+        $commentTexts = $entry->Comments()->filter('IsApproved', true)->map('ID', 'CommentText')->toArray();
+        $isComment = static fn(self $item): bool => in_array((string)$item->ChangeType, self::COMMENT_TYPES, true);
         $history = array_map(static fn(self $item): array => [
             'type' => (string)$item->ChangeType,
-            'oldValue' => (string)$item->OldValue,
-            'newValue' => (string)$item->NewValue,
+            'oldValue' => $isComment($item) ? '' : (string)$item->OldValue,
+            'newValue' => $isComment($item)
+                ? ($item->ChangeType === 'comment' ? (string)($commentTexts[(int)$item->RelatedID] ?? '') : '')
+                : (string)$item->NewValue,
             'actor' => (string)$item->ActorName,
             'created' => (new \DateTimeImmutable((string)$item->Created, new \DateTimeZone('UTC')))
                 ->format('Y-m-d\\TH:i:s\\Z'),
@@ -123,7 +152,6 @@ class MashaFeedlyEntryHistory extends DataObject
                 self::create([
                     'EntryID' => (int)$entry->ID,
                     'ChangeType' => 'comment',
-                    'NewValue' => (string)$comment->CommentText,
                     'ActorMemberID' => (int)$comment->AuthorMemberID,
                     'ActorName' => (string)$comment->AuthorName,
                     'RelatedID' => (int)$comment->ID,

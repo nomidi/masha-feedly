@@ -54,10 +54,10 @@ const messages = {
   HISTORY_STATUS_CHANGE: 'Status: {oldValue} → {newValue}', HISTORY_ASSIGNEES_CHANGE: 'Zuständigkeit: {oldValue} → {newValue}',
   HISTORY_RELATIONS_CHANGE: 'Verknüpfungen: {oldValue} → {newValue}', HISTORY_NO_RELATIONS: 'Keine Verknüpfungen',
   HISTORY_REPORTED_BY: 'Meldeperson: {oldValue} → {newValue}',
-  HISTORY_CREATED: 'Meldung erstellt: {title}', HISTORY_COMMENT: 'Kommentar: {text}',
+  HISTORY_CREATED: 'Meldung erstellt: {title}', HISTORY_COMMENT: 'Kommentar: {text}', HISTORY_COMMENT_ADDED: 'Kommentar hinzugefügt',
   HISTORY_ATTACHMENT: 'Datei hochgeladen: {text}',
-  HISTORY_COMMENT_EDITED: 'Kommentar bearbeitet: {oldValue} → {newValue}',
-  HISTORY_COMMENT_DELETED: 'Kommentar gelöscht: {text}',
+  HISTORY_COMMENT_EDITED: 'Kommentar bearbeitet',
+  HISTORY_COMMENT_DELETED: 'Kommentar gelöscht',
   HISTORY_COMMENT_REACTION: 'Reaktion auf Kommentar geändert: {oldValue} → {newValue}', HISTORY_NO_REACTION: 'Keine Reaktion',
   HISTORY_NOBODY: 'Niemand', HISTORY_META: '{actor} · {when}', HISTORY_PRIORITY_CHANGE: 'Priorität: {oldValue} → {newValue}',
   HISTORY_DUE_DATE_CHANGE: 'Fälligkeit: {oldValue} → {newValue}', NO_DUE_DATE: 'Kein Termin', ENTRY_DUE_DATE: 'Fällig am {date}', ENTRY_REMINDER_DEFERRED: 'Erinnerung pausiert bis {date}',
@@ -739,8 +739,8 @@ test('rendert den Verlauf mit Status, Zuständigkeit, handelnder Person und Zeit
   assert.match(container.children[0].children[0].textContent, /Meldung erstellt: Suchfehler/);
   assert.match(container.children[1].children[0].textContent, /Datei hochgeladen: screenshot\.png/);
   assert.match(container.children[2].children[0].textContent, /Kommentar: Keine Ergebnisse\./);
-  assert.match(container.children[3].children[0].textContent, /Kommentar bearbeitet: Keine Ergebnisse\. → Die Suche ist leer\./);
-  assert.match(container.children[4].children[0].textContent, /Kommentar gelöscht: Die Suche ist leer\./);
+  assert.match(container.children[3].children[0].textContent, /^Kommentar bearbeitet$/);
+  assert.match(container.children[4].children[0].textContent, /^Kommentar gelöscht$/);
   assert.match(container.children[5].children[0].textContent, /Status: Backlog → Doing/);
   assert.match(container.children[5].children[1].textContent, /Erika Muster/);
   assert.match(container.children[6].children[0].textContent, /Zuständigkeit: Niemand → Max Beispiel/);
@@ -1884,7 +1884,7 @@ test('zeigt Kommentare als abwechselnde sichere Sprechblasen und sendet neue Kom
   assert.equal(env.postCalls[0].options.body.values.CommentText, 'Kommentar aktualisiert');
   assert.equal(env.commentList.children[0].children[1].textContent, 'Kommentar aktualisiert');
   assert.equal(env.commentList.children[0].children[0].children[0].children[0].src, '/__masha-feedly-effects/avatar/person/black');
-  assert.match(env.editHistory.children[0].children[0].textContent, /Kommentar bearbeitet: Erster Kommentar → Kommentar aktualisiert/);
+  assert.match(env.editHistory.children[0].children[0].textContent, /^Kommentar bearbeitet$/);
   assert.equal(env.commentList.children[0].children[2].children[0].className, 'kw-masha-feedly__comment-edited');
   assert.equal(env.commentList.children[0].children[2].children[0].textContent, 'bearbeitet');
 
@@ -1907,7 +1907,7 @@ test('zeigt Kommentare als abwechselnde sichere Sprechblasen und sendet neue Kom
   assert.equal(env.postCalls[2].options.body.values.CommentAction, 'delete');
   assert.equal(env.postCalls[2].options.body.values.CommentID, '2');
   assert.equal(env.commentCount.textContent, '2');
-  assert.match(env.editHistory.children[0].children[0].textContent, /Kommentar gelöscht: <script>zweiter<\/script>/);
+  assert.match(env.editHistory.children[0].children[0].textContent, /^Kommentar gelöscht$/);
 });
 
 test('sendet eine Kommentarreaktion an den geschützten Kommentar-Endpunkt und aktualisiert die Anzeige', async () => {

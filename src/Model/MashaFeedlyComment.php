@@ -76,6 +76,21 @@ class MashaFeedlyComment extends DataObject
         'WasEdited' => false,
     ];
 
+    /** Bearbeitete Fassungen bleiben auch bei Änderungen im CMS nicht im Verlauf zurück. */
+    protected function onAfterWrite(): void
+    {
+        parent::onAfterWrite();
+        if ($this->isChanged('CommentText', self::CHANGE_VALUE)) MashaFeedlyEntryHistory::clearCommentTexts((int)$this->ID);
+    }
+
+    /** Gelöschte Kommentare hinterlassen keinen Text im Verlauf. */
+    protected function onAfterDelete(): void
+    {
+        parent::onAfterDelete();
+        // Ohne gültige Kennung würde clearCommentTexts() den gesamten Bestand leeren.
+        if ($this->ID) MashaFeedlyEntryHistory::clearCommentTexts((int)$this->ID);
+    }
+
     /**
      * Erstellt die im CMS bearbeitbaren Kommentarfelder.
      *
